@@ -16,6 +16,8 @@ Tout tient dans `index.html` (JavaScript et Canvas, sans dépendance ni connexio
 - Série du Défi du jour 🔥 : jours consécutifs avec un défi joué jusqu'au bout, affichée sur l'accueil, en fin de défi et dans le score partagé.
 - Partage du score en fin de partie (panneau de partage du système, sinon copie du message), avec un lien qui ouvre le jeu sur le même mode : `?mode=classique`, `chrono`, `survie` ou `defi`.
 - **Décor au choix** (Réglages → Affichage) : motifs, atténué (par défaut, plus reposant pour les yeux) ou uni.
+- **Ambiance de Noël** (Réglages → Affichage : auto, oui, non) : du 1er décembre au 6 janvier en automatique, neige, cristaux enneigés, balle en boule de neige, grelots, bonnet sur le vaisseau et le boss, vers en écharpe, et formes 3D déguisées (cadeau, sapin, cristal de glace, sucre d'orge).
+- **Défi de Noël** : pendant les fêtes, les trois tableaux du Défi du jour sont des figures de Noël (sapin, bonhomme de neige, cadeau, sucres d'orge, cloche, étoile), trois différentes chaque jour, exactement les mêmes que dans l'application Android.
 - Scores, progression et réglages sont enregistrés dans le navigateur ; aucune donnée n'est envoyée.
 
 Version Android, avec les classements mondiaux Google Play Jeux : https://github.com/Laurent-67370/prism-smash (bouton « Classements mondiaux · Android » sur l'accueil du jeu web).
