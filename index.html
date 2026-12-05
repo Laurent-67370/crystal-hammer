@@ -41,7 +41,7 @@ const WIDTH = 360, HEIGHT = 640, LEFT = 8, RIGHT = 352, TOP = 52, BOTTOM = 640;
 const PADDLE_Y = 590, PADDLE_HEIGHT = 12, COLS = 20, ROWS = 20, BRICK_TOP = 108;
 const BRICK_WIDTH = (RIGHT - LEFT) / COLS, BRICK_HEIGHT = 16;
 // Même numéro que la version Android correspondante (versionName de build.gradle.kts).
-const VERSION = '1.29.0';
+const VERSION = '1.30.0';
 // Les classements mondiaux (Google Play Jeux) n'existent que dans l'appli Android.
 // Pendant le test fermé, la fiche Play Store est invisible hors testeurs : le bouton mène au groupe des
 // testeurs. À la sortie publique, remplacer par https://play.google.com/store/apps/details?id=io.github.laurent67370.prismsmash
@@ -319,7 +319,9 @@ const TEXTS = {
     editorEmpty: 'Place au moins un cristal destructible', customMode: 'MON TABLEAU',
     shareLevel: url => `Mon tableau pour Prism Smash : à toi de le terminer !\n${url}`, levelLoaded: 'Tableau reçu : touche JOUER pour le lancer',
     streakLine: (c, b) => `SÉRIE : ${c} JOUR${c > 1 ? 'S' : ''}  •  RECORD ${b}`, streakShare: n => `🔥 ${n} jours d'affilée`,
-    section: {SOUND: 'SON', CONTROLS: 'COMMANDES', DISPLAY: 'AFFICHAGE', BACKUP: 'SAUVEGARDE'},
+    section: {SOUND: 'SON', CONTROLS: 'COMMANDES', DISPLAY: 'AFFICHAGE', PADDLE: 'RAQUETTES', BACKUP: 'SAUVEGARDE'},
+    paddleName: {VESSEL: 'Le Vaisseau', LAZY_CAT: 'Le Chat paresseux', DISK: 'La Disquette', CRYSTAL_CATERPILLAR: 'La Chenille de cristal', BANANA: 'La Banane', SLEIGH: 'Le Traîneau'},
+    paddleUnlock: level => `Bats le boss du tableau ${level}`, sleighUnlock: 'Termine un Défi du jour du 1er déc. au 6 janv.', newPaddle: 'NOUVELLE RAQUETTE',
     setting: {SOUND: 'EFFETS SONORES', EFFECTS_VOLUME: 'VOLUME DES EFFETS', MUSIC: 'MUSIQUE', MUSIC_VOLUME: 'VOLUME DE LA MUSIQUE',
       MUSIC_CHOOSE: 'CHOISIR UNE PISTE', MUSIC_REMOVE: 'MUSIQUE DU JEU', CONTROLS: 'CONTRÔLES', TOUCH_SENSITIVITY: 'SENSIBILITÉ TACTILE',
       GAMEPAD_SENSITIVITY: 'SENSIBILITÉ MANETTE', HAPTICS: 'VIBRATIONS', LANGUAGE: 'LANGUE', BACKDROP: 'DÉCOR', CHRISTMAS: 'AMBIANCE DE NOËL', VISUAL_EFFECTS: 'EFFETS VISUELS',
@@ -404,7 +406,9 @@ const TEXTS = {
     editorEmpty: 'Place at least one breakable crystal', customMode: 'MY STAGE',
     shareLevel: url => `My stage for Prism Smash: can you clear it?\n${url}`, levelLoaded: 'Stage received: tap PLAY to start it',
     streakLine: (c, b) => `STREAK: ${c} DAY${c > 1 ? 'S' : ''}  •  BEST ${b}`, streakShare: n => `🔥 ${n} days in a row`,
-    section: {SOUND: 'SOUND', CONTROLS: 'CONTROLS', DISPLAY: 'DISPLAY', BACKUP: 'BACKUP'},
+    section: {SOUND: 'SOUND', CONTROLS: 'CONTROLS', DISPLAY: 'DISPLAY', PADDLE: 'PADDLES', BACKUP: 'BACKUP'},
+    paddleName: {VESSEL: 'The Ship', LAZY_CAT: 'The Lazy Cat', DISK: 'The Floppy Disk', CRYSTAL_CATERPILLAR: 'The Crystal Caterpillar', BANANA: 'The Banana', SLEIGH: 'The Sleigh'},
+    paddleUnlock: level => `Defeat the boss on stage ${level}`, sleighUnlock: 'Finish a Daily Challenge from Dec 1 to Jan 6', newPaddle: 'NEW PADDLE',
     setting: {SOUND: 'SOUND EFFECTS', EFFECTS_VOLUME: 'EFFECTS VOLUME', MUSIC: 'MUSIC', MUSIC_VOLUME: 'MUSIC VOLUME',
       MUSIC_CHOOSE: 'CHOOSE A TRACK', MUSIC_REMOVE: 'GAME MUSIC', CONTROLS: 'CONTROLS', TOUCH_SENSITIVITY: 'TOUCH SENSITIVITY',
       GAMEPAD_SENSITIVITY: 'GAMEPAD SENSITIVITY', HAPTICS: 'VIBRATION', LANGUAGE: 'LANGUAGE', BACKDROP: 'BACKDROP', CHRISTMAS: 'CHRISTMAS MOOD', VISUAL_EFFECTS: 'VISUAL EFFECTS',
@@ -581,6 +585,22 @@ const CHRISTMAS_FIGURES = [
   ['', 'e.e', 'ee', 'cc', 'ccc', 'cicc', 'cccc', 'ccccc', 'ccccc', 'cccccc', 'ccicccc', 'cccccccc', 'eeeeeeee', 'd'], // cloche
   ['', 'c', 'c', 'cc', 'cc', 'cccccccc', 'iccccc', 'ccccc', 'cccc', 'ccccc', 'cc.ccc', 'c....cc', '......cc', '', 'g.......g'] // étoile
 ];
+// Apparences de la raquette (comme Paddles.kt) : purement visuelles, toutes ont la même largeur et les mêmes rebonds.
+// Le Vaisseau et le Chat sont libres ; la Disquette, la Chenille et la Banane récompensent les boss des tableaux 10, 20
+// et 30 ; le Traîneau, édition limitée, revient à qui termine un Défi du jour daté des fêtes.
+const PADDLES = [
+  {id: 'VESSEL', boss: null}, {id: 'LAZY_CAT', boss: null}, {id: 'DISK', boss: 10},
+  {id: 'CRYSTAL_CATERPILLAR', boss: 20}, {id: 'BANANA', boss: 30}, {id: 'SLEIGH', boss: null, seasonal: true}
+];
+const PADDLE_IDS = PADDLES.map(p => p.id), PADDLES_FREE = ['VESSEL', 'LAZY_CAT'];
+const Paddles = {
+  decode(raw) { return new Set([...PADDLES_FREE, ...String(raw || '').split(',').filter(id => PADDLE_IDS.includes(id))]); },
+  encode(set) { return PADDLE_IDS.filter(id => set.has(id) || PADDLES_FREE.includes(id)).join(','); },
+  selected(raw, unlocked) { return PADDLE_IDS.includes(raw) && unlocked.has(raw) ? raw : 'VESSEL'; },
+  byBoss(level) { const p = PADDLES.find(p => p.boss === level); return p ? p.id : null; },
+  byDaily(date) { return Christmas.inSeasonDate(date) ? 'SLEIGH' : null; }
+};
+
 function christmasFigure(seed, stage) {
   const dayIndex = (Math.floor(seed / 100) % 100) * 31 + seed % 100, n = CHRISTMAS_FIGURES.length;
   return (((dayIndex + (stage - 1) * 2) % n) + n) % n;
@@ -659,6 +679,7 @@ class Engine {
       lasers: [], worms: [], particles: [], random: mulberry32(1987)
     };
     this.onEvent = () => {};
+    this.onBossDefeated = () => {};
     this.demonstration = false;
     this.contacts = [];
   }
@@ -1216,6 +1237,7 @@ class Engine {
     this.addScore(BOSS_HIT_POINTS); this.burst(boss.x, boss.y, 0xFFB18CFF, 4);
     if (boss.hp > 0) { this.onEvent('HARD_BRICK'); return; }
     s.boss = null; s.shards = []; s.stats.bossesDefeated++;
+    if (!this.demonstration) this.onBossDefeated(s.level);
     this.addScore(BOSS_DEFEAT_POINTS);
     this.burst(boss.x, boss.y, 0xFFB18CFF, 30); this.burst(boss.x, boss.y, 0xFFFFFFFF, 14);
     this.onEvent('LEVEL');
@@ -1325,6 +1347,8 @@ const Sound = (() => {
     LOST: [[0, 0.48, 440, 70, 0.5, 0.5], [0, 0.25, 0, 0, 0.16, 0, true]],
     LEVEL: arpeggio([523.25, 659.25, 783.99, 659.25, 783.99, 1046.5], 0.075, 0.4),
     WORM: [[0, 0.16, 180, 900, 0.4, 0.3], [0, 0.12, 0, 0, 0.2, 0, true]],
+    // Deux syllabes descendantes et adoucies : un petit « mi-aou » quand la balle rebondit sur le Chat paresseux.
+    MEOW: [[0, 0.13, 740, 980, 0.30, 0.42], [0.10, 0.24, 920, 430, 0.34, 0.38]],
     // Deux tintements de grelot (ambiance de Noël) : partiels non harmoniques en sinus, comme une petite cloche.
     JINGLE: [[0, 0.16, 1568, 1568, 0.42, 0, false, true], [0, 0.12, 2349, 2349, 0.22, 0, false, true], [0, 0.08, 3951, 3951, 0.12, 0, false, true],
       [0.06, 0.16, 1760, 1760, 0.34, 0, false, true], [0.06, 0.12, 2637, 2637, 0.18, 0, false, true], [0, 0.02, 0, 0, 0.08, 0, true]]
@@ -1741,6 +1765,7 @@ const SETTINGS_SECTIONS = [
   ['SOUND', [['SOUND'], ['EFFECTS_VOLUME'], ['MUSIC'], ['MUSIC_VOLUME'], ['MUSIC_CHOOSE', 'MUSIC_REMOVE']]],
   ['CONTROLS', [['CONTROLS'], ['TOUCH_SENSITIVITY'], ['GAMEPAD_SENSITIVITY'], ['HAPTICS']]],
   ['DISPLAY', [['LANGUAGE'], ['BACKDROP'], ['CHRISTMAS'], ['VISUAL_EFFECTS'], ['HIGH_CONTRAST'], ['REDUCED_MOTION']]],
+  ['PADDLE', PADDLE_IDS.map(id => ['PADDLE_' + id])],
   ['BACKUP', [['EXPORT', 'IMPORT']]]
 ];
 class SettingsLayout {
@@ -1822,6 +1847,8 @@ const app = {
   visualEffects: prefs.get('visual_effects', true), highContrast: prefs.get('high_contrast', false),
   // Décor du terrain : 0 motifs vifs, 1 atténué (par défaut, plus reposant), 2 uni.
   backdropStyle: clamp(prefs.get('backdrop_style', 1) | 0, 0, 2),
+  unlockedPaddles: Paddles.decode(prefs.get('unlocked_paddles', '')), paddle: 'VESSEL',
+  paddleMovingTime: 0, paddleMoveDirection: 1, catBounceTime: 0, previousPaddleX: WIDTH / 2,
   christmasMode: CHRISTMAS_MODES.includes(prefs.get('christmas_mode')) ? prefs.get('christmas_mode') : 'AUTO', christmas: false, christmasCheck: -99,
   reducedMotion: prefs.get('reduced_motion', false) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   settingsOpen: false, leaderboard: [], leaderboardDifficulty: Difficulty.NORMAL,
@@ -1835,6 +1862,7 @@ const app = {
   pointers: new Map(), steeringId: null, lastTouchX: 0
 };
 app.startLevel = clamp(prefs.get('start_level', 1), 1, app.maxLevelReached);
+app.paddle = Paddles.selected(prefs.get('paddle'), app.unlockedPaddles);
 const DEMO_LEVELS = [1, 8, 15, 22, 29, 30, 33, 47, 52];
 const motionClock = () => app.reducedMotion ? 0 : app.clock;
 
@@ -1857,9 +1885,25 @@ function toast(message) {
 }
 function vibrate(ms) { if (app.hapticsEnabled && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* refusé */ } }
 
+// Une victoire sur un boss ne débloque que la raquette liée à ce boss précis.
+engine.onBossDefeated = level => { if (!app.demoMode) unlockPaddle(Paddles.byBoss(level)); };
+function unlockPaddle(id) {
+  if (!id || app.unlockedPaddles.has(id)) return;
+  app.unlockedPaddles.add(id);
+  prefs.set('unlocked_paddles', Paddles.encode(app.unlockedPaddles));
+  app.achievementQueue.push({paddle: id});
+  if (app.soundEnabled) Sound.play('POWER');
+}
+function selectPaddle(id) {
+  if (!app.unlockedPaddles.has(id)) return;
+  app.paddle = id; app.catBounceTime = 0; prefs.set('paddle', id);
+}
+
 engine.onEvent = event => {
   if (!app.demoMode) {
-    if (app.soundEnabled) Sound.play(app.christmas && event === 'BRICK' ? 'JINGLE' : event);
+    const catBounce = event === 'PADDLE' && app.paddle === 'LAZY_CAT';
+    if (app.soundEnabled) Sound.play(catBounce ? 'MEOW' : app.christmas && event === 'BRICK' ? 'JINGLE' : event);
+    if (catBounce) app.catBounceTime = 0.45;
     if (event === 'POWER' || event === 'EXTRA_LIFE') vibrate(10);
     else if (event === 'LOST') vibrate(60);
     else if (event === 'LEVEL') vibrate(25);
@@ -2161,32 +2205,193 @@ function drawCrystal(x, y, radius, color, rotation) {
 
 function drawPaddle() {
   const half = st.paddleWidth / 2, c = st.paddleX, l = c - half, r = c + half, y = PADDLE_Y;
-  const color = st.laserTime > 0 ? 0xFFFF5E72 : st.stickyTime > 0 ? 0xFF55E68C : st.wideTime > 0 ? 0xFF4B8DFF : 0xFF38CDE8;
-  const flame = 3.5 + (Math.sin(motionClock() * 24) + 1) * 1.4;
-  ctx.fillStyle = argb(0x59000000); ctx.beginPath(); ctx.ellipse(c, y + 13.5, half - 2, 3.5, 0, 0, 7); ctx.fill();
-  for (const ex of [c - half * 0.42, c + half * 0.42]) {
-    roundRect(ex - 3, y + 5, ex + 3, y + 12, 1.5, 0xFF202B38);
-    poly([[ex - 2, y + 11], [ex + 2, y + 11], [ex, y + 11 + flame]], 0xFFFF8B32);
-    circle(ex, y + 11.5, 1.1, 0xFFFFF29A);
-  }
-  poly([[l, y + 5], [l + half * 0.24, y + 0.5], [c - 8, y + 1], [c, y - 5.5], [c + 8, y + 1], [r - half * 0.24, y + 0.5], [r, y + 5],
-    [r - half * 0.22, y + 10], [c + 8, y + 8], [c, y + 11], [c - 8, y + 8], [l + half * 0.22, y + 10]], 0xFF101923);
-  poly([[l + 1.5, y + 5], [l + half * 0.25, y + 1.8], [c - 8, y + 2.5], [c - 8, y + 7], [l + half * 0.23, y + 8.5]], color);
-  poly([[r - 1.5, y + 5], [r - half * 0.25, y + 1.8], [c + 8, y + 2.5], [c + 8, y + 7], [r - half * 0.23, y + 8.5]], darken(color, 0.7));
-  const grad = ctx.createLinearGradient(l, y, r, y);
-  grad.addColorStop(0, argb(0xFF788B9B)); grad.addColorStop(1, argb(0xFFE9F4F5));
-  ctx.beginPath(); [[c, y - 4], [c + 7, y + 2], [c + 6, y + 7], [c, y + 9.5], [c - 6, y + 7], [c - 7, y + 2]].forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
-  ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-  ctx.fillStyle = argb(0xFF082D47); ctx.beginPath(); ctx.ellipse(c, y + 1.25, 4, 3.75, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = argb(0xFF66E9FF); ctx.beginPath(); ctx.ellipse(c, y + 1, 2.8, 2.5, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = argb(0xFFEFFFFF); ctx.beginPath(); ctx.ellipse(c - 0.8, y - 0.05, 1, 0.75, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = argb(0xCCFFFFFF); ctx.fillRect(l + 5, y + 4, half * 0.52 - 5, 1);
-  if (st.laserTime > 0) for (const gx of [l + 8, r - 8]) {
-    roundRect(gx - 1.8, y - 6, gx + 1.8, y + 3, 1, 0xFF202733);
-    ctx.fillStyle = argb(0xFFFFD5DB); ctx.fillRect(gx - 0.7, y - 6, 1.4, 4);
-  }
-  if (app.christmas) drawSantaHat(c, y - 4.5);
+  // Les bonus gardent leur contour coloré, quelle que soit l'apparence choisie.
+  const bonusColor = st.laserTime > 0 ? 0xFFFF5E72 : st.stickyTime > 0 ? 0xFF55E68C : st.wideTime > 0 ? 0xFF4B8DFF : null;
+  // Le chat entrouvre un œil quand la balle descend vers lui.
+  const catAwake = app.paddle === 'LAZY_CAT' && st.balls.some(b => !b.stuck && b.vy > 0 && b.y < y && y - b.y < 170 && Math.abs(b.x - c) < half + 48);
+  PaddleArt.draw(app.paddle, l, r, y, {
+    time: motionClock(), bonusColor, catAwake, catMoving: app.paddleMovingTime > 0, catDirection: app.paddleMoveDirection,
+    catBounce: app.reducedMotion ? 0 : app.catBounceTime / 0.45, wide: st.wideTime > 0, lasers: st.laserTime > 0, hat: app.christmas
+  });
 }
+
+// Dessin des six raquettes (comme PaddleArt.kt), purement visuel : aucune dimension n'est transmise au moteur.
+const PaddleArt = (() => {
+  let dim = false;
+  const col = c => argb(dim ? 0xFF182535 : c);
+  const fill = (c) => { ctx.fillStyle = col(c); };
+  const path = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+  const oval = (l, t, r, b, c) => { fill(c); ctx.beginPath(); ctx.ellipse((l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2, 0, 0, 7); ctx.fill(); };
+  const rrect = (l, t, r, b, rad, c) => { fill(c); ctx.beginPath(); ctx.roundRect(l, t, r - l, b - t, rad); ctx.fill(); };
+  const rect = (l, t, r, b, c) => { fill(c); ctx.fillRect(l, t, r - l, b - t); };
+  const dot = (x, y, rad, c) => { fill(c); ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); };
+
+  function vessel(left, right, y, time, lasers) {
+    const center = (left + right) / 2, half = (right - left) / 2, flame = 3.5 + (Math.sin(time * 24) + 1) * 1.4;
+    oval(left + 2, y + 10, right - 2, y + 17, 0x59000000);
+    for (const ex of [center - half * 0.42, center + half * 0.42]) {
+      rrect(ex - 3, y + 5, ex + 3, y + 12, 1.5, 0xFF202B38);
+      path([[ex - 2, y + 11], [ex + 2, y + 11], [ex, y + 11 + flame]]); fill(0xFFFF8B32); ctx.fill();
+      dot(ex, y + 11.5, 1.1, 0xFFFFF29A);
+    }
+    path([[left, y + 5], [left + half * 0.24, y + 0.5], [center - 8, y + 1], [center, y - 5.5], [center + 8, y + 1], [right - half * 0.24, y + 0.5], [right, y + 5],
+      [right - half * 0.22, y + 10], [center + 8, y + 8], [center, y + 11], [center - 8, y + 8], [left + half * 0.22, y + 10]]); fill(0xFF101923); ctx.fill();
+    path([[left + 1.5, y + 5], [left + half * 0.25, y + 1.8], [center - 8, y + 2.5], [center - 8, y + 7], [left + half * 0.23, y + 8.5]]); fill(0xFF38CDE8); ctx.fill();
+    path([[right - 1.5, y + 5], [right - half * 0.25, y + 1.8], [center + 8, y + 2.5], [center + 8, y + 7], [right - half * 0.23, y + 8.5]]); fill(0xFF2389B5); ctx.fill();
+    path([[center, y - 4], [center + 7, y + 2], [center + 6, y + 7], [center, y + 9.5], [center - 6, y + 7], [center - 7, y + 2]]);
+    if (dim) fill(0xFFB8C9D2);
+    else { const g = ctx.createLinearGradient(left, y, right, y); g.addColorStop(0, argb(0xFF788B9B)); g.addColorStop(1, argb(0xFFE9F4F5)); ctx.fillStyle = g; }
+    ctx.fill();
+    oval(center - 4, y - 2.5, center + 4, y + 5, 0xFF082D47);
+    oval(center - 2.8, y - 1.5, center + 2.8, y + 3.5, 0xFF66E9FF);
+    oval(center - 1.8, y - 0.8, center + 0.2, y + 0.7, 0xFFEFFFFF);
+    if (lasers) for (const gx of [left + 8, right - 8]) { rrect(gx - 1.8, y - 6, gx + 1.8, y + 3, 1, 0xFF202733); rect(gx - 0.7, y - 6, gx + 0.7, y - 2, 0xFFFFD5DB); }
+  }
+
+  function cat(left, right, y, time, awake, moving, direction, bounce, wide) {
+    ctx.save();
+    const center = (left + right) / 2;
+    if (direction < 0) { ctx.translate(2 * center, 0); ctx.scale(-1, 1); }
+    const fur = 0xFFEAA55D, lightFur = 0xFFFFD59A, darkFur = 0xFF9C6038;
+    oval(left + 4, y + 9, right - 3, y + 16, 0x59000000);
+    // La queue fouette au rebond et flotte derrière le chat pendant ses déplacements.
+    const whip = Math.sin(bounce * Math.PI * 3) * bounce * 10, floatTail = moving ? 3 + Math.sin(time * 12) * 2 : 0;
+    ctx.beginPath(); ctx.moveTo(left + 8, y + 7);
+    ctx.bezierCurveTo(left - 4, y + 8, left - 5, y - 4 - floatTail - whip, left + 3, y - 5 - floatTail - whip);
+    ctx.lineCap = 'round'; ctx.lineWidth = 4.2; ctx.strokeStyle = col(darkFur); ctx.stroke(); ctx.lineCap = 'butt';
+    // Corps allongé : la largeur visible suit exactement le bonus d'élargissement.
+    rrect(left + 4, y, right - 7, y + 11, 7, fur);
+    rrect(left + 14, y + 7, right - 12, y + 11, 4, lightFur);
+    for (const x of [left + 18, left + 28, left + 38]) if (x < right - 14) rrect(x, y + 1, x + 2.4, y + 6, 1, darkFur);
+    rrect(right - 24, y + 8, right - 13, y + 13, 3, lightFur);
+    rrect(right - 13, y + 8, right - 3, y + 13, 3, lightFur);
+    const hx = right - 8, hy = y + 3;
+    // Oreilles dressées au repos, couchées quand la raquette se déplace.
+    fill(fur); ctx.beginPath();
+    if (moving) {
+      ctx.moveTo(hx - 8, hy - 3); ctx.lineTo(hx - 13, hy - 5); ctx.lineTo(hx - 7, hy + 1);
+      ctx.moveTo(hx + 3, hy - 5); ctx.lineTo(hx + 8, hy - 4); ctx.lineTo(hx + 5, hy + 1);
+    } else {
+      ctx.moveTo(hx - 8, hy - 3); ctx.lineTo(hx - 7, hy - 11); ctx.lineTo(hx - 1, hy - 5);
+      ctx.moveTo(hx + 1, hy - 5); ctx.lineTo(hx + 6, hy - 11); ctx.lineTo(hx + 7, hy - 2);
+    }
+    ctx.closePath(); ctx.fill();
+    dot(hx, hy, 8, fur);
+    oval(hx - 4, hy + 1, hx + 5, hy + 7, lightFur);
+    const openEye = ex => { oval(ex - 1.65, hy - 2.8, ex + 1.65, hy + 0.4, 0xFF203528); if (!dim) dot(ex - 0.65, hy - 2, 0.65, 0xFFFFFFFF); };
+    const closedEye = ex => {
+      ctx.beginPath(); ctx.ellipse(ex, hy - 0.5, 2, 1.5, 0, 15 * Math.PI / 180, 165 * Math.PI / 180);
+      ctx.lineWidth = 1; ctx.strokeStyle = col(darkFur); ctx.stroke();
+    };
+    if (wide) { openEye(hx - 3.15); openEye(hx + 2.85); }          // le bâillement réveille complètement le chat
+    else if (awake) { openEye(hx - 3.15); closedEye(hx + 3); }     // à l'approche de la balle, il entrouvre l'œil gauche
+    else { closedEye(hx - 3); closedEye(hx + 3); }
+    dot(hx, hy + 2, 0.8, darkFur);
+    if (wide) { oval(hx - 2.5, hy + 3, hx + 3, hy + 8, darkFur); oval(hx - 1.3, hy + 5.5, hx + 1.8, hy + 7.5, 0xFFFF8E91); }
+    ctx.restore();
+  }
+
+  function disk(left, right, y) {
+    rrect(left + 1, y - 4, right - 1, y + 13, 3, 0xFF243D68);
+    rect(left + 5, y - 2, right - 5, y + 2, 0xFF4C6FA4);
+    // Volet métallique et étiquette rendent la disquette reconnaissable même étirée.
+    rrect(left + 9, y - 4, right - 9, y + 1, 1, 0xFFCBD8E4);
+    rect(left + 14, y - 3, left + 20, y + 1, 0xFF596979);
+    rrect(left + 10, y + 4, right - 10, y + 11, 1, 0xFFEEF3E7);
+    rect(left + 14, y + 6, right - 14, y + 7, 0xFF55CDE0);
+    rect(right - 6, y + 8, right - 3, y + 11, 0xFF172335);
+  }
+
+  function caterpillar(left, right, y, time) {
+    const count = 6, spacing = (right - left - 10) / (count - 1);
+    oval(left + 2, y + 9, right - 2, y + 16, 0x59000000);
+    for (let i = 0; i < count; i++) {
+      const x = left + 5 + spacing * i, cy = y + 4 + (dim ? 0 : Math.sin(time * 5 + i * 0.8) * 1.2), rad = i === count - 1 ? 6.2 : 5.2;
+      dot(x, cy, rad, i % 2 === 0 ? 0xFF62F2D0 : 0xFF63CFF2);
+      path([[x, cy - rad], [x + rad * 0.75, cy], [x, cy + rad], [x - rad * 0.2, cy]]); fill(0xFF258B96); ctx.fill();
+      dot(x - 1.4, cy - 1.8, 1.2, 0xFFE8FFFF);
+    }
+    const hx = right - 5;
+    ctx.beginPath(); ctx.moveTo(hx - 2, y); ctx.lineTo(hx - 4, y - 5); ctx.moveTo(hx + 1, y); ctx.lineTo(hx + 3, y - 5);
+    ctx.lineWidth = 0.9; ctx.strokeStyle = col(0xFF9DFFF0); ctx.stroke();
+    dot(hx - 1.7, y + 2.5, 0.8, 0xFF15343D); dot(hx + 2, y + 2.5, 0.8, 0xFF15343D);
+  }
+
+  function banana(left, right, y) {
+    const curve = (x0, y0, c1x, c1y, c2x, c2y, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x1, y1); };
+    ctx.lineCap = 'round';
+    curve(left + 4, y + 2, left + 15, y + 15, right - 17, y + 13, right - 3, y - 3);
+    ctx.lineWidth = 11; ctx.strokeStyle = col(0xFF9B681D); ctx.stroke();
+    ctx.lineWidth = 8; ctx.strokeStyle = col(0xFFFFD84A); ctx.stroke();
+    curve(left + 9, y + 2, left + 22, y + 8, right - 20, y + 7, right - 7, y - 3);
+    ctx.lineWidth = 2; ctx.strokeStyle = col(0xFFFFF2A1); ctx.stroke();
+    ctx.lineCap = 'butt';
+    dot(left + 4, y + 2, 2, 0xFF68451E); dot(right - 3, y - 3, 2, 0xFF68451E);
+  }
+
+  function sleigh(left, right, y) {
+    const red = 0xFFD7263D, darkRed = 0xFF8E1226, gold = 0xFFFFD85A;
+    oval(left + 2, y + 12, right - 2, y + 18, 0x59000000);
+    // Patins : une ligne dorée qui remonte en volute à l'avant.
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.8; ctx.strokeStyle = col(gold);
+    ctx.beginPath(); ctx.moveTo(left + 3, y + 11.5); ctx.lineTo(right - 6, y + 11.5); ctx.quadraticCurveTo(right + 1, y + 11.5, right - 0.5, y + 5);
+    ctx.moveTo(left + 12, y + 7); ctx.lineTo(left + 12, y + 11.5); ctx.moveTo(right - 16, y + 7); ctx.lineTo(right - 16, y + 11.5); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // Caisse : arrière droit, avant arrondi qui remonte.
+    ctx.beginPath(); ctx.moveTo(left + 4, y - 4); ctx.lineTo(right - 12, y - 1); ctx.quadraticCurveTo(right - 3, y - 1, right - 2, y - 8);
+    ctx.quadraticCurveTo(right + 1, y + 6, right - 10, y + 8); ctx.lineTo(left + 6, y + 8); ctx.closePath(); fill(red); ctx.fill();
+    rect(left + 6, y + 5, right - 10, y + 8, darkRed);
+    rect(left + 5, y + 1.5, right - 9, y + 2.8, gold);
+    dot(right - 2, y - 8, 1.8, gold);
+    if (!dim) {
+      // Cadeau vert au ruban doré.
+      rect(left + 9, y - 11, left + 19, y - 3, 0xFF2F9E5A);
+      rect(left + 13.2, y - 11, left + 14.8, y - 3, gold); rect(left + 9, y - 7.8, left + 19, y - 6.2, gold);
+      dot(left + 12.5, y - 12, 1.5, gold); dot(left + 15.5, y - 12, 1.5, gold);
+    }
+  }
+
+  function draw(id, left, right, y, o = {}) {
+    dim = !!o.silhouette;
+    const time = o.time || 0;
+    ctx.save();
+    if (o.bonusColor) {
+      // Le contour signale le bonus sans recolorer le personnage ni modifier sa zone de contact.
+      ctx.beginPath(); ctx.roundRect(left - 2, y - 8, right - left + 4, 24, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = argb(o.bonusColor); ctx.stroke();
+    }
+    ctx.lineJoin = 'round';
+    switch (id) {
+      case 'LAZY_CAT': cat(left, right, y, time, o.catAwake, o.catMoving, o.catDirection || 1, o.catBounce || 0, o.wide); break;
+      case 'DISK': disk(left, right, y); break;
+      case 'CRYSTAL_CATERPILLAR': caterpillar(left, right, y, time); break;
+      case 'BANANA': banana(left, right, y); break;
+      case 'SLEIGH': sleigh(left, right, y); break;
+      default: vessel(left, right, y, time, o.lasers);
+    }
+    if (o.hat && !dim) {
+      // Bonnet de Père Noël posé sur la tête (ou le cockpit) de chaque raquette.
+      const center = (left + right) / 2;
+      if (id === 'VESSEL') drawSantaHat(center, y - 4.5);
+      else if (id === 'LAZY_CAT') {
+        // Le chat se retourne (miroir autour de son centre) : le bonnet suit sa tête.
+        ctx.save(); if ((o.catDirection || 1) < 0) { ctx.translate(2 * center, 0); ctx.scale(-1, 1); }
+        drawSantaHat(right - 8, y - 7); ctx.restore();
+      } else if (id === 'DISK') drawSantaHat(center, y - 3.5);
+      else if (id === 'CRYSTAL_CATERPILLAR') drawSantaHat(right - 5, y - 1.5);
+      else if (id === 'BANANA') drawSantaHat(right - 4, y - 4.5);
+    }
+    ctx.restore();
+    dim = false;
+  }
+
+  // Miniature des réglages, éventuellement réduite à une silhouette verrouillée.
+  function preview(id, cx, cy, width = 44, silhouette = false, hat = false) {
+    ctx.save(); ctx.translate(cx, cy); const k = width / 66; ctx.scale(k, k);
+    draw(id, -33, 33, 0, {silhouette, hat});
+    ctx.restore();
+  }
+  return {draw, preview};
+})();
 
 function drawBall(b) {
   if (st.fireTime > 0) {
@@ -2376,9 +2581,15 @@ function drawAchievementBanner() {
   if (!app.banner) return;
   const appear = Math.min(1, (BANNER_TIME - app.bannerTime) * 4) * Math.min(1, app.bannerTime * 4), top = 62 - (1 - appear) * 30;
   ctx.save(); ctx.globalAlpha = appear;
-  roundRect(40, top, 320, top + 44, 12, 0xF0102643, 0xFFFFD85A, 1.2);
-  text(`★  ${app.t.achievementUnlocked}`, 180, top + 17, 8.5, 0xFFFFD85A, true, 'center', true);
-  text(app.t.achievement[app.banner][0], 180, top + 35, 12, 0xFFFFFFFF, true);
+  const paddle = typeof app.banner === 'object' ? app.banner.paddle : null;
+  roundRect(40, top, 320, top + 44, 12, 0xF0102643, paddle ? 0xFF63DDFF : 0xFFFFD85A, 1.2);
+  if (paddle) {
+    text(`◆  ${app.t.newPaddle}`, 180, top + 17, 8.5, 0xFF63DDFF, true, 'center', true);
+    text(app.t.paddleName[paddle], 180, top + 35, 12, 0xFFFFFFFF, true);
+  } else {
+    text(`★  ${app.t.achievementUnlocked}`, 180, top + 17, 8.5, 0xFFFFD85A, true, 'center', true);
+    text(app.t.achievement[app.banner][0], 180, top + 35, 12, 0xFFFFFFFF, true);
+  }
   ctx.restore();
 }
 
@@ -3026,7 +3237,23 @@ function drawSettingsScreen() {
   drawScrollHints(layout.contentHeight, app.settingsPage.scroll, viewport, t.settingsScrollHint);
 }
 
+// Carte d'une raquette : miniature (silhouette et cadenas si verrouillée), nom, condition de déblocage, coche si choisie.
+function drawPaddleSettingRow(b, id) {
+  const t = app.t, unlocked = app.unlockedPaddles.has(id), selected = id === app.paddle, info = PADDLES.find(p => p.id === id);
+  card(b, selected ? 0xFF58DFFB : unlocked ? 0xFF2E4A66 : 0xFF1C2939);
+  PaddleArt.preview(id, b.left + 29, b.centerY - 2, 44, !unlocked, app.christmas);
+  if (!unlocked) {
+    ctx.beginPath(); ctx.arc(b.left + 28, b.centerY - 5, 5, Math.PI, 2 * Math.PI);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = argb(0xFFA8B6C8); ctx.stroke();
+    roundRect(b.left + 21, b.centerY - 4, b.left + 35, b.centerY + 6, 2, 0xFFA8B6C8);
+  }
+  text(t.paddleName[id], b.left + 58, b.centerY + (unlocked ? 4 : -2), 10.5, unlocked ? 0xFFD5E2F5 : 0xFF8191A6, true, 'left', true);
+  if (!unlocked) text(info.boss ? t.paddleUnlock(info.boss) : t.sleighUnlock, b.left + 58, b.centerY + 13, 7.8, 0xFF8C9EB5, false, 'left');
+  if (selected) text('✓', b.right - 16, b.centerY + 5, 16, 0xFF58DFFB, true, 'right');
+}
+
 function drawSettingRow(row) {
+  if (row.id.startsWith('PADDLE_')) { drawPaddleSettingRow(row.box, row.id.slice(7)); return; }
   const t = app.t, b = row.box, label = t.setting[row.id];
   const values = {
     SOUND: [null, app.soundEnabled], EFFECTS_VOLUME: [`${app.effectsVolume} %`, null],
@@ -3156,7 +3383,11 @@ function checkScreenChange() {
   if (!changed) return;
   // Seul le mode Classique garde un point de reprise et un tableau de départ.
   // Un défi joué jusqu'au bout (gagné ou perdu) prolonge la série du jour où il a commencé.
-  if (st.mode === 'DAILY' && (st.screen === 'GAME_OVER' || st.screen === 'VICTORY')) Streak.played(st.dailySeed);
+  if (st.mode === 'DAILY' && (st.screen === 'GAME_OVER' || st.screen === 'VICTORY')) {
+    Streak.played(st.dailySeed);
+    // Un défi terminé pendant les fêtes offre le Traîneau, pour toujours.
+    unlockPaddle(Paddles.byDaily(st.dailySeed));
+  }
   if (st.mode !== 'CLASSIC') return;
   if (st.screen === 'INTRO') { saveCheckpoint(); rememberLevelReached(st.level); }
   if (st.screen === 'GAME_OVER' || st.screen === 'VICTORY') prefs.set('has_progress', false);
@@ -3252,7 +3483,9 @@ const nextFineVolume = v => v >= 100 ? 0 : (Math.floor(v / 10) + 1) * 10;
 const nextSensitivity = v => v < 0.9 ? 1 : v > 1.1 ? 0.75 : 1.35;
 
 function handleSettingsTouch(x, y) {
-  switch (app.settingsLayout.hit(x, y)) {
+  const hit = app.settingsLayout.hit(x, y);
+  if (hit && hit.startsWith('PADDLE_')) { selectPaddle(hit.slice(7)); return; }
+  switch (hit) {
     case 'SOUND': app.soundEnabled = !app.soundEnabled; prefs.set('sound_enabled', app.soundEnabled); break;
     case 'EFFECTS_VOLUME': app.effectsVolume = nextFineVolume(app.effectsVolume); Sound.setVolume(app.effectsVolume); prefs.set('effects_volume', app.effectsVolume); Sound.play('PADDLE'); break;
     case 'MUSIC': toggleMusic(); break;
@@ -3580,6 +3813,12 @@ function frame(now) {
   pollGamepads();
   if (!app.demoMode && !app.audioSetupVisible && !app.settingsOpen && !app.editorOpen && !app.levelPickerOpen && st.screen === 'TITLE' && now - app.lastInteraction >= 60000) startDemo();
   app.clock += elapsed;
+  // Chat paresseux : il couche les oreilles et se retourne quand la raquette se déplace, fouette de la queue au rebond.
+  app.catBounceTime = Math.max(0, app.catBounceTime - elapsed);
+  app.paddleMovingTime = Math.max(0, app.paddleMovingTime - elapsed);
+  const paddleDelta = st.paddleX - app.previousPaddleX;
+  if (Math.abs(paddleDelta) > 0.03) { app.paddleMoveDirection = paddleDelta >= 0 ? 1 : -1; app.paddleMovingTime = 0.14; }
+  app.previousPaddleX = st.paddleX;
   // Le jeu peut rester ouvert d'un jour à l'autre : l'ambiance de Noël suit la date.
   if (app.clock - app.christmasCheck > 5) { app.christmasCheck = app.clock; app.christmas = Christmas.active(app.christmasMode, today()); }
   app.shake = Math.max(0, app.shake - elapsed * 15);
