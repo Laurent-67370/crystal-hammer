@@ -21,4 +21,4 @@ Tout tient dans `index.html` (JavaScript et Canvas, sans dépendance ni connexio
 - **Défi de Noël** : pendant les fêtes, les trois tableaux du Défi du jour sont des figures de Noël (sapin, bonhomme de neige, cadeau, sucres d'orge, cloche, étoile), trois différentes chaque jour, exactement les mêmes que dans l'application Android.
 - Scores, progression et réglages sont enregistrés dans le navigateur ; aucune donnée n'est envoyée.
 
-Version Android, avec les classements mondiaux Google Play Jeux : https://github.com/Laurent-67370/prism-smash (bouton « Classements mondiaux · Android » sur l'accueil du jeu web).
+**Prism Smash est aussi sur le Google Play Store** (application Android, avec les classements mondiaux Google Play Jeux) : https://play.google.com/store/apps/details?id=io.github.laurent67370.prismsmash. Le bouton « Classements mondiaux · Play Store » de l'accueil du jeu web y mène. Les fichiers APK de chaque version restent sur https://github.com/Laurent-67370/prism-smash.
