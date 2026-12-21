@@ -41,7 +41,7 @@ const WIDTH = 360, HEIGHT = 640, LEFT = 8, RIGHT = 352, TOP = 52, BOTTOM = 640;
 const PADDLE_Y = 590, PADDLE_HEIGHT = 12, COLS = 20, ROWS = 20, BRICK_TOP = 108;
 const BRICK_WIDTH = (RIGHT - LEFT) / COLS, BRICK_HEIGHT = 16;
 // Même numéro que la version Android correspondante (versionName de build.gradle.kts).
-const VERSION = '1.30.0';
+const VERSION = '1.31.0';
 // Les classements mondiaux (Google Play Jeux) n'existent que dans l'appli Android : le bouton de l'accueil
 // mène à sa fiche du Play Store (publiée en production le 20 décembre 2026).
 const ANDROID_URL = 'https://play.google.com/store/apps/details?id=io.github.laurent67370.prismsmash';
@@ -140,6 +140,11 @@ function argb(color) {
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 function withAlpha(color, alpha) { return ((Math.round(clamp(alpha, 0, 255)) << 24) | (color & 0xFFFFFF)) >>> 0; }
+function lerpColor(a, b, f) {
+  let out = 0;
+  for (const shift of [24, 16, 8, 0]) out |= Math.round(((a >>> shift) & 255) + (((b >>> shift) & 255) - ((a >>> shift) & 255)) * clamp(f, 0, 1)) << shift;
+  return out >>> 0;
+}
 function darken(color, f) {
   const r = ((color >>> 16) & 255) * f, g = ((color >>> 8) & 255) * f, b = (color & 255) * f;
   return (0xFF000000 | (r << 16) | (g << 8) | b) >>> 0;
@@ -329,6 +334,8 @@ const TEXTS = {
     settingsFooter: 'Échap, START ou P : revenir à la pause', settingsScrollHint: '▼  GLISSE POUR LA SUITE DES RÉGLAGES',
     tutorialTitle: ['', '1. PILOTE TON VAISSEAU', '2. LANCE LA BALLE', '3. RÉCUPÈRE LES BONUS'],
     tutorialSteer: {RELATIVE: 'Glisse ton doigt pour te déplacer.', DIRECT: 'Déplace ton doigt pour guider le vaisseau.', ZONES: 'Maintiens la zone gauche ou droite.'},
+    tutorialSteerDeck: {RELATIVE: 'Glisse dans la zone en bas pour piloter.', DIRECT: 'Pose le doigt dans la zone en bas.'},
+    deckTip: ['Astuce : glisse dans la zone en bas,', 'ton doigt ne cachera plus le vaisseau.'],
     tutorialLaunch: "Touche l'écran pour libérer la balle.", tutorialBonus: 'Attrape les bonus, évite le cristal gris !',
     unreadableAudio: 'Impossible de lire ce fichier audio', backupFileName: 'PrismSmash_sauvegarde.json',
     restoreMessage: 'Restaurer une sauvegarde ? Les scores, la progression et les réglages actuels seront remplacés.',
@@ -416,6 +423,8 @@ const TEXTS = {
     settingsFooter: 'Esc, START or P: return to the pause menu', settingsScrollHint: '▼  SWIPE FOR MORE SETTINGS',
     tutorialTitle: ['', '1. STEER YOUR SHIP', '2. LAUNCH THE BALL', '3. COLLECT THE BONUSES'],
     tutorialSteer: {RELATIVE: 'Swipe your finger to move.', DIRECT: 'Move your finger to guide the ship.', ZONES: 'Hold the left or right zone.'},
+    tutorialSteerDeck: {RELATIVE: 'Swipe in the panel below to steer.', DIRECT: 'Put your finger in the panel below.'},
+    deckTip: ['Tip: swipe in the panel below,', "your finger won't hide the ship."],
     tutorialLaunch: 'Tap the screen to release the ball.', tutorialBonus: 'Catch the bonuses, avoid the grey crystal!',
     unreadableAudio: "This audio file can't be played", backupFileName: 'PrismSmash_backup.json',
     restoreMessage: 'Restore a backup? Current scores, progress and settings will be replaced.',
@@ -1854,7 +1863,7 @@ const app = {
   maxLevelReached: clamp(prefs.get('max_level_reached', prefs.get('saved_level', 1)), 1, LEVEL_COUNT), startLevel: 1,
   pendingEntry: null, recentEntry: null, initials: null, initialsRoll: 0,
   extraLifeBanner: 0, shake: 0, flash: 0, lastScreen: 'TITLE',
-  tutorialStep: 0, tutorialTimer: 0, demoMode: false, demoIndex: 0, demoTime: 0, demoActionTime: 0,
+  tutorialStep: 0, tutorialTimer: 0, deckTipTimer: 0, deckTipShown: false, deckPulse: false, demoMode: false, demoIndex: 0, demoTime: 0, demoActionTime: 0,
   lastInteraction: performance.now(), bonusIndex: 0, bonusTimer: 0, bonusAnimation: 0,
   zoneDirection: 0, leftPressed: false, rightPressed: false, gamepadAxis: 0, gamepadButtons: {},
   titlePage: {scroll: 0, fling: 0}, settingsPage: {scroll: 0, fling: 0}, settingsLayout: new SettingsLayout(),
@@ -2800,7 +2809,9 @@ function drawHud() {
 function drawDeck() {
   if (app.deckHeight <= 0) return;
   const t = app.t, top = HEIGHT + 6, bottom = HEIGHT + app.deckHeight - 8;
-  roundRect(LEFT, top, RIGHT, bottom, 16, 0xE6070C18, 0xFF2E4A66);
+  const pulse = app.deckPulse && st.screen === 'PLAYING' && app.controlMode !== 'ZONES' && st.balls.some(b => b.stuck);
+  const glow = pulse ? (app.reducedMotion ? 1 : 0.5 + 0.5 * Math.sin(app.clock * 5)) : 0;
+  roundRect(LEFT, top, RIGHT, bottom, 16, 0xE6070C18, pulse ? lerpColor(0xFF2E4A66, 0xFF58DFFB, glow) : 0xFF2E4A66, pulse ? 1 + glow : 1);
   const e = activeEffects();
   const space = e && bottom - top >= 90 ? 22 : 0;
   if (space) text(e, 180, top + 20, 9.5, 0xFF9CEBFF, true, 'center', true);
@@ -2820,7 +2831,7 @@ function drawDeck() {
   const railY = cy + 4, half = st.paddleWidth / 2;
   roundRect(LEFT + 24, railY - 1.5, RIGHT - 24, railY + 1.5, 2, 0xFF22344A);
   roundRect(st.paddleX - half, railY - 4, st.paddleX + half, railY + 4, 4, playing ? 0xFF38CDE8 : 0xFF2A6F86);
-  if (cy - top - space >= 24) text(app.controlMode === 'DIRECT' ? t.directGuide : t.swipeGuide, 180, railY - 14, 9, 0xFF7F98BD, true, 'center', true);
+  if (cy - top - space >= 24) text(app.controlMode === 'DIRECT' ? t.directGuide : t.swipeGuide, 180, railY - 14, 9, pulse ? lerpColor(0xFF7F98BD, 0xFFE8FAFF, glow) : 0xFF7F98BD, true, 'center', true);
   if (bottom - railY >= 30) text(t.deckHint, 180, railY + 24, 8, 0xFF52657E, true, 'center', true);
 }
 
@@ -2866,6 +2877,12 @@ function drawGame() {
     roundRect(92, 470 - rise, 268, 494 - rise, 12, withAlpha(0xD9081322, alpha * 217));
     text(t.extraLife, 180, 486 - rise, 11, 0xFFFF9B45, true, 'center', true);
   }
+  if (app.deckTipTimer > 0 && st.screen === 'PLAYING') {
+    const alpha = Math.min(1, app.deckTipTimer / 0.4);
+    roundRect(34, 500, 326, 546, 10, withAlpha(0xE90B1728, alpha * 233), withAlpha(0xFF58DFFB, alpha * 255));
+    text(t.deckTip[0], 180, 518, 9.5, withAlpha(0xFFFFFFFF, alpha * 255), false);
+    text(t.deckTip[1], 180, 535, 9.5, withAlpha(0xFFFFFFFF, alpha * 255), false);
+  }
   if (st.screen === 'PLAYING' && app.tutorialStep > 0) drawTutorial();
   else if (st.screen === 'PLAYING' && st.balls.some(b => b.stuck)) text(t.tapToLaunch, 180, 552, 11, 0xFFD7F7FF, true);
   ctx.save();
@@ -2883,7 +2900,8 @@ function drawGame() {
 
 function drawTutorial() {
   const t = app.t;
-  const description = app.tutorialStep === 1 ? t.tutorialSteer[app.controlMode] : app.tutorialStep === 2 ? t.tutorialLaunch : t.tutorialBonus;
+  const steer = app.deckHeight > 0 && t.tutorialSteerDeck[app.controlMode] || t.tutorialSteer[app.controlMode];
+  const description = app.tutorialStep === 1 ? steer : app.tutorialStep === 2 ? t.tutorialLaunch : t.tutorialBonus;
   roundRect(32, 510, 328, 572, 10, 0xE90B1728, 0xFF58DFFB);
   text(t.tutorialTitle[app.tutorialStep], 48, 532, 10, 0xFFFFD85A, true, 'left', true);
   text(description, 180, 555, 10, 0xFFFFFFFF, false);
@@ -3316,16 +3334,40 @@ function beginNewGame() {
   st.highScore = recordFor(app.selectedDifficulty, mode);
   Music.start(app.musicVolume);
   app.tutorialStep = prefs.get('tutorial_done', false) ? 0 : 1; app.tutorialTimer = 0;
+  resetDeckHints(true);
 }
 
 function continueSavedGame() {
   if (!hasProgress()) { beginNewGame(); return; }
   app.tutorialStep = 0; app.settingsOpen = false;
+  resetDeckHints(false);
   const d = Difficulty[prefs.get('saved_difficulty', 'NORMAL')] || Difficulty.NORMAL;
   const stats = Object.assign(newStats(), prefs.get('saved_stats', {}));
   engine.continueGame(prefs.get('saved_level', 1), prefs.get('saved_score', 0), prefs.get('saved_lives', d.initialLives), d, stats);
   st.highScore = recordFor(d);
   Music.start(app.musicVolume);
+}
+
+// Le doigt posé sur le vaisseau le cache : on guide le joueur vers la zone du bas (le pupitre).
+// Le pupitre pulse pendant les DECK_PULSE_GAMES premières parties, et l'astuce s'affiche au plus
+// DECK_TIP_MAX fois en tout, une fois par partie, quand le joueur pilote le doigt sur le vaisseau.
+const DECK_PULSE_GAMES = 5, DECK_TIP_MAX = 3;
+function resetDeckHints(newGame) {
+  app.deckTipShown = false; app.deckTipTimer = 0; app.deckPulse = false;
+  if (!newGame) return;
+  const played = prefs.get('deck_pulse_games', 0);
+  if (played < DECK_PULSE_GAMES) { app.deckPulse = true; prefs.set('deck_pulse_games', played + 1); }
+}
+function fingerOnShip(x, y) {
+  return y < HEIGHT && y >= PADDLE_Y - 45 && Math.abs(x - st.paddleX) < st.paddleWidth / 2 + 24;
+}
+function maybeDeckTip(x, y) {
+  if (app.deckTipShown || app.deckHeight <= 0 || app.controlMode === 'ZONES' || app.tutorialStep > 0 || !fingerOnShip(x, y)) return;
+  app.deckTipShown = true;
+  const shown = prefs.get('deck_tips', 0);
+  if (shown >= DECK_TIP_MAX) return;
+  prefs.set('deck_tips', shown + 1);
+  app.deckTipTimer = 4.5;
 }
 
 function finishTutorial() { app.tutorialStep = 0; app.tutorialTimer = 0; prefs.set('tutorial_done', true); }
@@ -3635,6 +3677,7 @@ canvas.addEventListener('pointermove', e => {
     if (app.controlMode === 'ZONES') { p.x = e.clientX; app.zoneDirection = zoneFromPointers(); }
     else if (e.pointerId === app.steeringId) {
       const x = toGameX(e.clientX);
+      if (e.pointerType !== 'mouse' && Math.abs(x - app.lastTouchX) > 0.5) maybeDeckTip(x, toGameY(e.clientY));
       if (app.controlMode === 'RELATIVE') engine.movePaddle(st.paddleX + (x - app.lastTouchX) * app.touchSensitivity);
       else engine.movePaddle(x);
       app.lastTouchX = x;
@@ -3823,6 +3866,7 @@ function frame(now) {
   app.shake = Math.max(0, app.shake - elapsed * 15);
   app.flash = Math.max(0, app.flash - elapsed * 1.8);
   app.extraLifeBanner = Math.max(0, app.extraLifeBanner - elapsed);
+  app.deckTipTimer = Math.max(0, app.deckTipTimer - elapsed);
   app.initialsRoll = Math.abs(app.initialsRoll) < 0.02 ? 0 : app.initialsRoll * Math.exp(-14 * elapsed);
   if (!app.demoMode && st.screen === 'TITLE') {
     app.bonusTimer += elapsed;
