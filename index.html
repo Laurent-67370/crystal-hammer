@@ -41,7 +41,7 @@ const WIDTH = 360, HEIGHT = 640, LEFT = 8, RIGHT = 352, TOP = 52, BOTTOM = 640;
 const PADDLE_Y = 590, PADDLE_HEIGHT = 12, COLS = 20, ROWS = 20, BRICK_TOP = 108;
 const BRICK_WIDTH = (RIGHT - LEFT) / COLS, BRICK_HEIGHT = 16;
 // Même numéro que la version Android correspondante (versionName de build.gradle.kts).
-const VERSION = '1.33.0';
+const VERSION = '1.33.1';
 // Les classements mondiaux (Google Play Jeux) n'existent que dans l'appli Android : le bouton de l'accueil
 // mène à sa fiche du Play Store (publiée en production le 20 décembre 2026).
 const ANDROID_URL = 'https://play.google.com/store/apps/details?id=io.github.laurent67370.prismsmash';
@@ -1345,7 +1345,7 @@ function ballRelease(b) {
 // ------------------------------------------------------------------ sons synthétisés (Web Audio)
 
 const Sound = (() => {
-  let audio = null, gain = null, failed = false;
+  let audio = null, gain = null, failed = false, unlocked = false;
   const buffers = {};
   const voices = {
     PADDLE: [[0, 0.07, 330, 250, 0.55, 0.35]],
@@ -1403,11 +1403,27 @@ const Sound = (() => {
     return audio;
   }
   return {
-    unlock() { const a = ensure(); if (a && a.state === 'suspended') a.resume(); },
+    // Safari sur iPhone et iPad n'autorise le son qu'au relâchement du doigt (touchend, pointerup, click), pas à
+    // l'appui : le contexte audio est donc relancé à chaque geste, et un son muet de 1 échantillon le débloque.
+    unlock() {
+      const a = ensure();
+      if (!a) return;
+      if (a.state !== 'running') a.resume().catch(() => {});
+      if (!unlocked) {
+        try {
+          const src = a.createBufferSource();
+          src.buffer = a.createBuffer(1, 1, 22050);
+          src.connect(a.destination);
+          src.start(0);
+          unlocked = a.state === 'running';
+        } catch (e) { /* réessayé au geste suivant */ }
+      }
+    },
     setVolume(v) { ensure(); if (gain) gain.gain.value = clamp(v / 100, 0, 1); },
     play(event) {
       const a = ensure();
-      if (!a || !buffers[event] || a.state !== 'running') return;
+      if (!a || !buffers[event]) return;
+      if (a.state !== 'running') { a.resume().catch(() => {}); return; }
       const src = a.createBufferSource();
       src.buffer = buffers[event];
       src.connect(gain);
@@ -4446,6 +4462,8 @@ function pointerEnd(e, cancelled) {
   }
 }
 canvas.addEventListener('pointerup', e => pointerEnd(e, false));
+// Gestes que Safari (iOS) accepte pour démarrer le son : on y débloque aussi les effets sonores.
+for (const type of ['touchend', 'pointerup', 'click']) window.addEventListener(type, () => Sound.unlock(), {capture: true, passive: true});
 canvas.addEventListener('pointercancel', e => pointerEnd(e, true));
 canvas.addEventListener('wheel', e => {
   const page = activePage();
