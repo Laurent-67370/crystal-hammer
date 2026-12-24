@@ -2,7 +2,7 @@
 
 Casse-briques rétro jouable dans le navigateur, sur téléphone comme sur ordinateur : 60 tableaux de prismes répartis en six mondes à thème, 10 bonus, des boss, des vers et des formes 3D (cube, pyramide, octaèdre, prisme) à abattre ou à écraser, et quatre modes de jeu : Classique (3 difficultés), Chrono, Survie et Défi du jour, chacun avec son top 20. Un éditeur de tableaux et 14 succès complètent le tout.
 
-**Jouer** : https://laurent-67370.github.io/crystal-hammer/ (version actuelle : **1.33.1**)
+**Jouer** : https://laurent-67370.github.io/crystal-hammer/ (version actuelle : **1.34.0**)
 
 Tout tient dans `index.html` (JavaScript et Canvas, sans dépendance ni connexion) : ouvrir le fichier suffit, ou publier le dépôt avec GitHub Pages.
 
@@ -13,7 +13,7 @@ Tout tient dans `index.html` (JavaScript et Canvas, sans dépendance ni connexio
 - **Six mondes à thème** de dix tableaux, chacun avec son paysage et sa musique originale : Grottes de cristal (« Prism Drive »), Abysses, Désert au crépuscule, Ville néon, Volcan et Nébuleuse. En Classique et en Chrono, la musique change en fondu, sans coupure, en entrant dans un nouveau monde ; une musique personnelle n'est jamais remplacée.
 - **10 bonus** (dont la balle de feu et le bouclier) et des **cristaux explosifs et trésors** (Défi du jour, Survie, éditeur : lettres `h` et `i` dans les liens).
 - **14 succès**, un **boss** tous les dix tableaux du mode Classique, et un **éditeur de tableaux** : on dessine son tableau, on le joue et on le partage par un lien (`?tableau=…`, même format que `LevelCode.kt` de la version Android).
-- **Installable comme une application** (icône sur l'écran d'accueil, plein écran, jouable hors connexion) : sur Android, menu de Chrome → « Installer l'application » ; sur iPhone, Safari → Partager → « Sur l'écran d'accueil » ; sur ordinateur, icône d'installation dans la barre d'adresse. Le jeu se met à jour tout seul à la visite suivante.
+- **Installable comme une application** (icône sur l'écran d'accueil, plein écran, jouable hors connexion) : sur Android, menu de Chrome → « Installer l'application » ; sur iPhone et iPad, Safari → Partager → « Sur l'écran d'accueil » (une bannière l'explique sur l'accueil, trois visites au plus ; l'app installée a sa propre icône, un écran de démarrage et demande à garder la sauvegarde) ; sur ordinateur, icône d'installation dans la barre d'adresse. Le jeu se met à jour tout seul à la visite suivante.
 - Série du Défi du jour 🔥 : jours consécutifs avec un défi joué jusqu'au bout, affichée sur l'accueil, en fin de défi et dans le score partagé.
 - Partage du score en fin de partie (panneau de partage du système, sinon copie du message), avec un lien qui ouvre le jeu sur le même mode : `?mode=classique`, `chrono`, `survie` ou `defi`.
 - **Décor au choix** (Réglages → Affichage) : motifs, atténué (par défaut, plus reposant pour les yeux) ou uni.

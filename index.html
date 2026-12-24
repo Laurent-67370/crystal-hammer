@@ -7,8 +7,25 @@
 <meta name="description" content="Prism Smash — casse-briques rétro : 60 tableaux de prismes, 4 modes, des boss, bonus, lasers et vers à écraser.">
 <title>Prism Smash</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- Écrans de démarrage de l'app installée sur iPhone et iPad (sinon un écran blanc s'affiche au lancement). -->
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-2048x2732.png">
+<link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1640x2360.png">
+<link rel="apple-touch-startup-image" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1620x2160.png">
+<link rel="apple-touch-startup-image" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1488x2266.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Prism Smash">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cpath fill='%23071226' d='M0 0h108v108H0z'/%3E%3Cpath fill='%2317365E' d='M54 7l37 21v52L54 101 17 80V28z'/%3E%3Cpath fill='%235DE7FF' d='M54 14l28 17-18 8H44L26 31z'/%3E%3Cpath fill='%23D9FBFF' d='M44 39h20l-6 37h-8z'/%3E%3Cpath fill='%233C7EFF' d='M26 31l18 8 6 37 4 18-28-17z'/%3E%3Cpath fill='%23875DFF' d='M82 31l-18 8-6 37-4 18 28-17z'/%3E%3Cpath fill='%23fff' d='M54 14l10 25H44z'/%3E%3C/svg%3E">
@@ -20,11 +37,25 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   max-width:88vw;padding:10px 16px;border-radius:12px;background:rgba(10,20,36,.95);color:#e8faff;
   font:14px/1.35 system-ui,sans-serif;border:1px solid #2e4a66;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
+#ios-install{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(92vw,420px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;
+  border-radius:16px;background:rgba(8,16,32,.97);border:1px solid #3a6a96;box-shadow:0 8px 28px rgba(0,0,0,.55);
+  color:#e8faff;font:13px/1.4 system-ui,-apple-system,sans-serif;z-index:5}
+#ios-install[hidden]{display:none}
+#ios-install img{width:42px;height:42px;border-radius:10px;flex:none}
+#ios-install b{display:block;font-size:14px;color:#7ff0ff;margin-bottom:2px}
+#ios-install svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:#7ff0ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ios-install button{flex:none;align-self:flex-start;width:30px;height:30px;border:0;border-radius:15px;background:#1c3350;color:#cfe8ff;font:18px/30px system-ui,sans-serif;padding:0}
 </style>
 </head>
 <body>
 <canvas id="jeu" aria-label="Prism Smash"></canvas>
 <div id="toast" role="status"></div>
+<div id="ios-install" role="dialog" aria-labelledby="ios-install-title" hidden>
+  <img src="icons/apple-touch-icon-180.png" alt="">
+  <div><b id="ios-install-title"></b><span id="ios-install-text"></span></div>
+  <button id="ios-install-close" type="button">×</button>
+</div>
 <input id="fichier-musique" type="file" accept="audio/*,.mod" hidden>
 <input id="fichier-sauvegarde" type="file" accept=".json,application/json" hidden>
 <script>
@@ -41,7 +72,7 @@ const WIDTH = 360, HEIGHT = 640, LEFT = 8, RIGHT = 352, TOP = 52, BOTTOM = 640;
 const PADDLE_Y = 590, PADDLE_HEIGHT = 12, COLS = 20, ROWS = 20, BRICK_TOP = 108;
 const BRICK_WIDTH = (RIGHT - LEFT) / COLS, BRICK_HEIGHT = 16;
 // Même numéro que la version Android correspondante (versionName de build.gradle.kts).
-const VERSION = '1.33.1';
+const VERSION = '1.34.0';
 // Les classements mondiaux (Google Play Jeux) n'existent que dans l'appli Android : le bouton de l'accueil
 // mène à sa fiche du Play Store (publiée en production le 20 décembre 2026).
 const ANDROID_URL = 'https://play.google.com/store/apps/details?id=io.github.laurent67370.prismsmash';
@@ -4598,6 +4629,48 @@ window.addEventListener('blur', () => { if (!app.demoMode) engine.pause(); relea
 
 // ---------------------------------------------------------------- boucle principale
 
+// ------------------------------------------------------------------ installation sur iPhone et iPad
+
+// Safari ne propose jamais d'installer un site : une bannière l'explique sur l'accueil, trois visites au plus,
+// jamais dans l'app installée, ni dans l'app iOS (Capacitor), ni dans un autre navigateur ou une app tierce.
+const IosInstall = (() => {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Line\//.test(ua);
+  const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const texts = {
+    fr: {title: 'Installer Prism Smash', close: 'Fermer', share: 'Partager',
+      text: 'Touchez SHARE puis « Sur l\u2019écran d\u2019accueil » : plein écran, hors ligne et sauvegarde protégée.'},
+    en: {title: 'Install Prism Smash', close: 'Close', share: 'Share',
+      text: 'Tap SHARE then \u201cAdd to Home Screen\u201d: full screen, offline, and your progress stays safe.'}
+  };
+  const shareIcon = label => '<svg viewBox="0 0 24 24" role="img" aria-label="' + label + '"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+  const el = document.getElementById('ios-install');
+  let eligible = ios && safari && !standalone && !window.Capacitor && prefs.get('ios_install_hint', 0) < 3;
+  let shown = false, counted = false, language = null;
+  document.getElementById('ios-install-close').addEventListener('click', () => {
+    eligible = false; prefs.set('ios_install_hint', 99); el.hidden = true; shown = false;
+  });
+  return {
+    standalone,
+    update(visible) {
+      const want = eligible && visible;
+      if (want && language !== app.language) {
+        language = app.language;
+        const t = texts[language] || texts.en;
+        document.getElementById('ios-install-title').textContent = t.title;
+        document.getElementById('ios-install-text').innerHTML = t.text.replace('SHARE', shareIcon(t.share));
+        document.getElementById('ios-install-close').setAttribute('aria-label', t.close);
+      }
+      if (want === shown) return;
+      shown = want; el.hidden = !want;
+      if (want && !counted) { counted = true; prefs.set('ios_install_hint', prefs.get('ios_install_hint', 0) + 1); }
+    }
+  };
+})();
+// Demande à garder la sauvegarde : Safari peut sinon effacer les données d'un site non ouvert depuis 7 jours.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
 function frame(now) {
   requestAnimationFrame(frame);
   if (!app.running) return;
@@ -4607,6 +4680,7 @@ function frame(now) {
   Music.setWorld(app.demoMode || st.screen === 'TITLE' || st.screen === 'HIGH_SCORES' ? 0
     : (st.mode === 'CLASSIC' || st.mode === 'TIME_ATTACK') ? worldOf(st.level) : 0);
   pollGamepads();
+  IosInstall.update(!app.demoMode && st.screen === 'TITLE' && !app.settingsOpen && !app.editorOpen && !app.levelPickerOpen && !app.audioSetupVisible && app.clock > 1.5);
   if (!app.demoMode && !app.audioSetupVisible && !app.settingsOpen && !app.editorOpen && !app.levelPickerOpen && st.screen === 'TITLE' && now - app.lastInteraction >= 60000) startDemo();
   app.clock += elapsed;
   // Chat paresseux : il couche les oreilles et se retourne quand la raquette se déplace, fouette de la queue au rebond.
